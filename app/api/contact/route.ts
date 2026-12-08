@@ -1,0 +1,145 @@
+import { NextResponse } from "next/server";
+import { Resend } from "resend";
+import * as Yup from "yup";
+
+import {
+  buildAdminContactEmail,
+  buildUserConfirmationEmail,
+} from "@/lib/email-templates";
+import { contactValidationSchema } from "@/schemas/contact.schema";
+import type { FormData } from "@/types/contact.types";
+
+const DEFAULT_ADMIN_EMAIL = "info@digixito.com";
+const DEFAULT_BCC_EMAIL = "kunal.sharma@digixito.com";
+const DEFAULT_FROM_EMAIL = "The EcomGuru <onboarding@resend.dev>";
+
+function parseEmailList(raw: string | undefined, fallback: string): string[] {
+  const source = raw?.trim() || fallback;
+  return source
+    .split(",")
+    .map((email) => email.trim())
+    .filter(Boolean);
+}
+
+export async function POST(request: Request) {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json(
+      { error: "Invalid JSON request body." },
+      { status: 400 }
+    );
+  }
+
+  let validated: Yup.InferType<typeof contactValidationSchema>;
+  try {
+    validated = await contactValidationSchema.validate(body, {
+      abortEarly: false,
+      stripUnknown: true,
+    });
+  } catch (err) {
+    if (err instanceof Yup.ValidationError) {
+      return NextResponse.json(
+        {
+          error: err.errors[0] || "Please check all required fields.",
+          details: err.errors,
+        },
+        { status: 400 }
+      );
+    }
+    return NextResponse.json(
+      { error: "Validation failed." },
+      { status: 400 }
+    );
+  }
+
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  if (!apiKey) {
+    return NextResponse.json(
+      { error: "Email service is not configured. Missing RESEND_API_KEY." },
+      { status: 500 }
+    );
+  }
+
+  const formData: FormData = {
+    name: validated.name,
+    email: validated.email,
+    phone: validated.phone,
+    country: validated.country ?? "",
+    brandName: validated.brandName,
+    businessNature: validated.businessNature,
+    category: validated.category ?? "",
+    currentSales: validated.currentSales ?? "",
+    averageSalesPrice: validated.averageSalesPrice ?? "",
+    targetSales: validated.targetSales ?? "",
+  };
+
+  const fromEmail = process.env.RESEND_FROM_EMAIL?.trim() || DEFAULT_FROM_EMAIL;
+  const adminEmails = parseEmailList(
+    process.env.CONTACT_RECEIVER_EMAIL,
+    DEFAULT_ADMIN_EMAIL
+  );
+  const bccEmails = parseEmailList(
+    process.env.CONTACT_BCC_EMAIL,
+    DEFAULT_BCC_EMAIL
+  );
+
+  const resend = new Resend(apiKey);
+  const adminEmailContent = buildAdminContactEmail(formData);
+  const userEmailContent = buildUserConfirmationEmail(formData);
+
+  try {
+    const [adminResult, userResult] = await Promise.all([
+      resend.emails.send({
+        from: fromEmail,
+        to: adminEmails,
+        bcc: bccEmails.length > 0 ? bccEmails : undefined,
+        replyTo: formData.email,
+        subject: adminEmailContent.subject,
+        html: adminEmailContent.html,
+        text: adminEmailContent.text,
+      }),
+      resend.emails.send({
+        from: fromEmail,
+        to: [formData.email],
+        replyTo: adminEmails[0],
+        subject: userEmailContent.subject,
+        html: userEmailContent.html,
+        text: userEmailContent.text,
+      }),
+    ]);
+
+    if (adminResult.error) {
+      console.error("Resend admin email error:", adminResult.error);
+      return NextResponse.json(
+        {
+          error:
+            adminResult.error.message ||
+            "Failed to send enquiry notification.",
+        },
+        { status: 502 }
+      );
+    }
+
+    if (userResult.error) {
+      console.warn("Resend user confirmation email error:", userResult.error);
+    }
+
+    return NextResponse.json(
+      {
+        success: true,
+        adminEmailId: adminResult.data?.id ?? null,
+        userEmailId: userResult.data?.id ?? null,
+        userEmailSent: !userResult.error,
+      },
+      { status: 200 }
+    );
+  } catch (error) {
+    console.error("Failed to send contact emails:", error);
+    return NextResponse.json(
+      { error: "Unable to send your enquiry right now. Please try again later." },
+      { status: 500 }
+    );
+  }
+}

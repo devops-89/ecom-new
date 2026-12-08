@@ -49,12 +49,12 @@ export default function Partners() {
 
       <Box
         sx={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: { xs: "center", lg: "flex-start" },
-          gap: { xs: "15px", md: "18px", lg: "30px" },
-          marginTop: "50px",
-          flexWrap: "wrap",
+          display: "grid",
+          gridTemplateColumns: "repeat(4, 1fr)",
+          gap: { xs: "10px", sm: "16px", md: "20px", lg: "30px" },
+          marginTop: { xs: "30px", md: "50px" },
+          width: "100%",
+          maxWidth: "1350px",
         }}
       >
         {partners.map((p, i) => (
@@ -63,11 +63,10 @@ export default function Partners() {
             data-aos="fade-up"
             data-aos-delay={i * 70}
             sx={{
-              width: { xs: "100%", sm: "180px", lg: "300px" },
-              maxWidth: { xs: "260px", sm: "100%" },
-              height: { xs: "75px", md: "80px", lg: "130px" },
+              width: "100%",
+              height: { xs: "65px", sm: "80px", md: "100px", lg: "130px" },
               background: "#ffffff",
-              borderRadius: "8px",
+              borderRadius: { xs: "6px", sm: "8px" },
               display: "flex",
               justifyContent: "center",
               alignItems: "center",
@@ -76,7 +75,7 @@ export default function Partners() {
               position: "relative",
               overflow: "hidden",
               "& .partner-img": {
-                maxWidth: { xs: "50px", md: "55px", lg: "90px" },
+                maxWidth: { xs: "38px", sm: "55px", md: "65px", lg: "90px" },
                 filter: "grayscale(100%)",
                 opacity: 0.9,
                 transition: "0.4s",
@@ -89,7 +88,7 @@ export default function Partners() {
                 alignItems: "center",
                 opacity: 0,
                 textTransform: "uppercase",
-                fontSize: "11px",
+                fontSize: { xs: "9px", sm: "11px", md: "12px" },
                 fontWeight: 700,
                 color: "#212529",
                 transform: "translateY(20px)",

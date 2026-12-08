@@ -14,6 +14,13 @@ import campaignIcon from "@/public/images/icons/campaign.png";
 import valueIcon from "@/public/images/icons/value.png";
 import visibilityIcon from "@/public/images/icons/visibility.png";
 
+interface ServiceItem {
+  id: number | string;
+  slug: string;
+  title: string;
+  subtitle: string;
+}
+
 export default function Services() {
   useEffect(() => {
     AOS.init({ duration: 1000 });
@@ -37,60 +44,64 @@ export default function Services() {
       component="section"
       sx={{
         display: "flex",
-        flexDirection: { xs: "column", lg: "row" },
+        flexDirection: { xs: "column", md: "row" },
         justifyContent: "space-between",
-        padding: { xs: "60px 20px", lg: "110px 80px" },
+        alignItems: "flex-start",
+        padding: { xs: "60px 20px", md: "80px 40px", lg: "110px 80px" },
         background: "#fff",
-        gap: "40px",
+        gap: { xs: "40px", md: "40px", lg: "60px" },
+        position: "relative",
       }}
     >
       <Box
-        data-aos="fade-up"
         sx={{
-          width: { xs: "100%", lg: "40%" },
-          position: { xs: "relative", lg: "sticky" },
-          top: { xs: "unset", lg: "120px" },
+          width: { xs: "100%", md: "40%", lg: "35%" },
+          position: { xs: "relative", md: "sticky" },
+          top: { xs: "unset", md: "100px", lg: "120px" },
           alignSelf: "flex-start",
+          height: "fit-content",
         }}
       >
-        <Typography
-          component="h2"
-          sx={{
-            fontSize: { xs: "32px", lg: "45px" },
-            fontWeight: 800,
-            fontFamily: "'Segoe UI', sans-serif",
-            color: "#212529",
-            lineHeight: 1.1,
-            margin: "0px 0px 40px",
-          }}
-        >
-          SERVICES WITH ECOMGURU
-        </Typography>
-        <Typography
-          component="h6"
-          sx={{
-            fontSize: { xs: "16px", lg: "17px" },
-            fontWeight: 300,
-            fontFamily: "'Segoe UI', sans-serif",
-            color: "#808080",
-            lineHeight: { xs: 1.7, lg: 1.9 },
-            margin: "0px 0px 8px",
-          }}
-        >
-          ecomguru is the perfect partner to help you grow your eCommerce
-          business. We offer a full range of services and pride ourself on
-          getting results.
-        </Typography>
+        <Box data-aos="fade-up">
+          <Typography
+            component="h2"
+            sx={{
+              fontSize: { xs: "32px", lg: "45px" },
+              fontWeight: 800,
+              fontFamily: "'Segoe UI', sans-serif",
+              color: "#212529",
+              lineHeight: 1.1,
+              margin: "0px 0px 40px",
+            }}
+          >
+            SERVICES WITH ECOMGURU
+          </Typography>
+          <Typography
+            component="h6"
+            sx={{
+              fontSize: { xs: "16px", lg: "17px" },
+              fontWeight: 300,
+              fontFamily: "'Segoe UI', sans-serif",
+              color: "#808080",
+              lineHeight: { xs: 1.7, lg: 1.9 },
+              margin: "0px 0px 8px",
+            }}
+          >
+            ecomguru is the perfect partner to help you grow your eCommerce
+            business. We offer a full range of services and pride ourself on
+            getting results.
+          </Typography>
+        </Box>
       </Box>
 
       <Box
         sx={{
-          width: { xs: "100%", lg: "60%" },
+          width: { xs: "100%", md: "58%", lg: "62%" },
           height: "auto",
           display: "flex",
           flexDirection: "column",
           borderRadius: "24px",
-          padding: { xs: "5px", lg: "30px" },
+          padding: { xs: "5px", md: "10px", lg: "30px" },
           gap: "40px",
         }}
       >
@@ -99,12 +110,12 @@ export default function Services() {
             display: "grid",
             gridTemplateColumns: {
               xs: "1fr",
-              md: "repeat(auto-fit, minmax(220px, 1fr))",
+              sm: "repeat(2, 1fr)",
             },
             gap: "35px",
           }}
         >
-          {SERVICES.map((service: any, index: number) => (
+          {SERVICES.map((service: ServiceItem, index: number) => (
             <Box
               key={service.id}
               data-aos="fade-up"

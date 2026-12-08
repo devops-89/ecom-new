@@ -81,7 +81,7 @@ export default function LeftBar() {
 
       <Box
         component="a"
-        href="https://wa.me/9199999999"
+        href="https://wa.me/918800291352"
         target="_blank"
         rel="noopener noreferrer"
         sx={{

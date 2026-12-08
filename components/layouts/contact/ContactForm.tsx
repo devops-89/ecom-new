@@ -27,22 +27,49 @@ const INITIAL_VALUES: FormData = {
 
 export default function ContactForm({ onSubmitSuccess }: ContactFormProps) {
   const [submitted, setSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const formik = useFormik<FormData>({
     initialValues: INITIAL_VALUES,
     validationSchema: contactValidationSchema,
-    onSubmit: (values, { resetForm }) => {
-      setSubmitted(true);
-      if (onSubmitSuccess) {
-        onSubmitSuccess(values);
+    onSubmit: async (values, { resetForm }) => {
+      setSubmitted(false);
+      setSubmitError(null);
+
+      try {
+        const response = await fetch("/api/contact", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(values),
+        });
+
+        const data = (await response.json().catch(() => null)) as
+          | { error?: string }
+          | null;
+
+        if (!response.ok) {
+          setSubmitError(
+            data?.error || "Failed to submit your enquiry. Please try again."
+          );
+          return;
+        }
+
+        setSubmitted(true);
+        if (onSubmitSuccess) {
+          onSubmitSuccess(values);
+        }
+        resetForm();
+      } catch {
+        setSubmitError(
+          "Unable to send your enquiry right now. Please try again later."
+        );
       }
-      console.log("Form submitted:", values);
-      resetForm();
     },
   });
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSubmitted(false);
+    setSubmitError(null);
     formik.handleChange(e);
   };
 
@@ -71,6 +98,7 @@ export default function ContactForm({ onSubmitSuccess }: ContactFormProps) {
           value={formik.values.phone}
           onChange={(newPhone) => {
             setSubmitted(false);
+            setSubmitError(null);
             formik.setFieldValue("phone", newPhone);
           }}
           onBlur={() => formik.setFieldTouched("phone", true)}
@@ -111,6 +139,7 @@ export default function ContactForm({ onSubmitSuccess }: ContactFormProps) {
           value={COUNTRY_OPTIONS.find((c) => c.name === formik.values.country) || null}
           onChange={(event, newValue) => {
             setSubmitted(false);
+            setSubmitError(null);
             formik.setFieldValue("country", newValue ? newValue.name : "");
           }}
           onBlur={() => formik.setFieldTouched("country", true)}
@@ -216,17 +245,22 @@ export default function ContactForm({ onSubmitSuccess }: ContactFormProps) {
         />
       </div>
 
-      <div className="flex min-h-16.5 items-center gap-4.5">
+      <div className="flex min-h-16.5 flex-wrap items-center gap-4.5">
         <button
-          className="h-16.25 w-full cursor-pointer border-0 bg-[#111] text-[1.12rem] font-bold text-white transition duration-250 hover:-translate-y-0.5 hover:border hover:border-[#111] hover:bg-white hover:text-[#111] md:w-47 disabled:opacity-50"
+          className="h-16.25 w-full cursor-pointer border-0 bg-[#111] text-[1.12rem] font-bold text-white transition duration-250 hover:-translate-y-0.5 hover:border hover:border-[#111] hover:bg-white hover:text-[#111] md:w-47 disabled:cursor-not-allowed disabled:opacity-50"
           type="submit"
           disabled={formik.isSubmitting}
         >
           {formik.isSubmitting ? "Submitting..." : "Submit"}
         </button>
         {submitted && (
-          <p className="m-0 text-[0.95rem] text-[#247d39]">
+          <p className="m-0 text-[0.95rem] text-[#247d39]" role="status">
             Thank you. Your enquiry has been received.
+          </p>
+        )}
+        {submitError && (
+          <p className="m-0 text-[0.95rem] text-[#f22626]" role="alert">
+            {submitError}
           </p>
         )}
       </div>
