@@ -6,6 +6,14 @@ import {
   buildAdminContactEmail,
   buildUserConfirmationEmail,
 } from "@/lib/email-templates";
+import {
+  checkBotSignals,
+  checkRateLimit,
+  checkRequestOriginAndAgent,
+  checkSpamContent,
+  getClientIp,
+  recordSubmission,
+} from "@/lib/spam-protection";
 import { contactValidationSchema } from "@/schemas/contact.schema";
 import type { FormData } from "@/types/contact.types";
 
@@ -115,6 +123,15 @@ function parseEmailList(raw: string | undefined, fallback: string): string[] {
 }
 
 export async function POST(request: Request) {
+  const originCheck = checkRequestOriginAndAgent(request);
+  if (!originCheck.ok) {
+    console.warn("Blocked contact request:", originCheck.reason);
+    return NextResponse.json(
+      { error: "Submission blocked." },
+      { status: 403 }
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();
@@ -125,12 +142,23 @@ export async function POST(request: Request) {
     );
   }
 
+  const rawBody =
+    typeof body === "object" && body !== null
+      ? (body as Record<string, unknown>)
+      : {};
+
+  const botCheck = checkBotSignals(rawBody.contactHpUrl, rawBody.formStartedAt);
+  if (!botCheck.ok) {
+    console.warn("Blocked suspected bot submission:", botCheck.reason);
+    return NextResponse.json(
+      { error: "Unable to process submission. Please refresh and try again." },
+      { status: 400 }
+    );
+  }
+
   const recaptchaToken =
-    typeof body === "object" &&
-    body !== null &&
-    "recaptchaToken" in body &&
-    typeof (body as { recaptchaToken?: unknown }).recaptchaToken === "string"
-      ? (body as { recaptchaToken: string }).recaptchaToken.trim()
+    typeof rawBody.recaptchaToken === "string"
+      ? rawBody.recaptchaToken.trim()
       : "";
 
   let validated: Yup.InferType<typeof contactValidationSchema>;
@@ -155,6 +183,44 @@ export async function POST(request: Request) {
     );
   }
 
+  const formData: FormData = {
+    name: validated.name,
+    email: validated.email,
+    phone: validated.phone,
+    country: validated.country ?? "",
+    brandName: validated.brandName,
+    businessNature: validated.businessNature,
+    category: validated.category ?? "",
+    currentSales: validated.currentSales ?? "",
+    averageSalesPrice: validated.averageSalesPrice ?? "",
+    targetSales: validated.targetSales ?? "",
+  };
+
+  const spamCheck = checkSpamContent(formData);
+  if (!spamCheck.ok) {
+    console.warn("Blocked spam content from:", formData.email);
+    return NextResponse.json(
+      { error: spamCheck.error || "Invalid submission content." },
+      { status: 400 }
+    );
+  }
+
+  const clientIp = getClientIp(request);
+  const rateCheck = checkRateLimit(clientIp, formData.email);
+  if (!rateCheck.allowed) {
+    return NextResponse.json(
+      {
+        error: `Too many submissions. Please wait ${rateCheck.retryAfterSeconds ?? 60} seconds and try again.`,
+      },
+      {
+        status: 429,
+        headers: {
+          "Retry-After": String(rateCheck.retryAfterSeconds ?? 60),
+        },
+      }
+    );
+  }
+
   const recaptchaSecret = getRecaptchaSecret();
   if (recaptchaSecret) {
     if (!recaptchaToken) {
@@ -164,16 +230,10 @@ export async function POST(request: Request) {
       );
     }
 
-    const forwardedFor = request.headers.get("x-forwarded-for");
-    const remoteIp =
-      forwardedFor?.split(",")[0]?.trim() ||
-      request.headers.get("x-real-ip")?.trim() ||
-      undefined;
-
     const recaptchaCheck = await verifyRecaptchaToken(
       recaptchaToken,
       recaptchaSecret,
-      remoteIp
+      clientIp !== "unknown" ? clientIp : undefined
     );
     if (!recaptchaCheck.ok) {
       return NextResponse.json(
@@ -191,18 +251,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const formData: FormData = {
-    name: validated.name,
-    email: validated.email,
-    phone: validated.phone,
-    country: validated.country ?? "",
-    brandName: validated.brandName,
-    businessNature: validated.businessNature,
-    category: validated.category ?? "",
-    currentSales: validated.currentSales ?? "",
-    averageSalesPrice: validated.averageSalesPrice ?? "",
-    targetSales: validated.targetSales ?? "",
-  };
+  recordSubmission(clientIp, formData.email);
 
   const fromEmail = process.env.RESEND_FROM_EMAIL?.trim() || DEFAULT_FROM_EMAIL;
   const adminEmails = parseEmailList(

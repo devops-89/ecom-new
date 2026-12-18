@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useFormik } from "formik";
 import { MuiTelInput } from "mui-tel-input";
 import { Autocomplete, TextField, Box } from "@mui/material";
@@ -81,7 +81,13 @@ export default function ContactForm({
 }: ContactFormProps) {
   const [submitted, setSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [honeypot, setHoneypot] = useState("");
   const recaptchaRef = useRef<RecaptchaWidgetHandle>(null);
+  const formStartedAtRef = useRef<number>(0);
+
+  useEffect(() => {
+    formStartedAtRef.current = Date.now();
+  }, []);
 
   const effectiveSiteKey =
     recaptchaSiteKey?.trim() ||
@@ -110,7 +116,12 @@ export default function ContactForm({
         const response = await fetch("/api/contact", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...values, recaptchaToken }),
+          body: JSON.stringify({
+            ...values,
+            recaptchaToken,
+            contactHpUrl: honeypot,
+            formStartedAt: formStartedAtRef.current || Date.now(),
+          }),
         });
 
         const data = (await response.json().catch(() => null)) as
@@ -129,6 +140,8 @@ export default function ContactForm({
           onSubmitSuccess(values);
         }
         resetForm();
+        setHoneypot("");
+        formStartedAtRef.current = Date.now();
       } catch (error) {
         setSubmitError(
           error instanceof Error
@@ -164,6 +177,23 @@ export default function ContactForm({
         <p className="mt-1.5 mb-0 text-sm leading-relaxed text-[#666]">
           Share your brand details and our growth team will reach out within 24–48 business hours.
         </p>
+      </div>
+
+      {/* Honeypot trap for automated spam bots */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0"
+      >
+        <label htmlFor="contactHpUrl">Leave this field blank</label>
+        <input
+          id="contactHpUrl"
+          name="contactHpUrl"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          value={honeypot}
+          onChange={(e) => setHoneypot(e.target.value)}
+        />
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 md:gap-x-8 md:gap-y-6">
