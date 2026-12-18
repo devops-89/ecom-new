@@ -1,6 +1,7 @@
 "use client";
 import { Box } from "@mui/material";
 import Image from "next/image";
+import Link from "next/link";
 
 export default function LeftBar() {
   return (
@@ -40,8 +41,8 @@ export default function LeftBar() {
       </Box>
 
       <Box
-        component="a"
-        href="#contact"
+        component={Link}
+        href="/contact"
         sx={{
           width: "100%",
           height: "150px",
