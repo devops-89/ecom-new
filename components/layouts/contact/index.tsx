@@ -5,8 +5,9 @@ import ContactHero from "@/components/layouts/contact/ContactHero";
 import OfficeList from "@/components/layouts/contact/OfficeList";
 import BrandGrid from "@/components/layouts/home/BrandGrid";
 import { OFFICES } from "@/utils/generic-data";
+import type { ContactPageProps } from "@/types/contact.types";
 
-export default function ContactPage() {
+export default function ContactPage({ recaptchaSiteKey }: ContactPageProps) {
   return (
     <div className="w-full overflow-hidden">
       <ContactHero />
@@ -17,7 +18,7 @@ export default function ContactPage() {
       >
         <OfficeList offices={OFFICES} />
 
-        <ContactForm />
+        <ContactForm recaptchaSiteKey={recaptchaSiteKey} />
       </section>
 
       <BrandGrid />

@@ -12,6 +12,99 @@ import type { FormData } from "@/types/contact.types";
 const DEFAULT_ADMIN_EMAIL = "info@digixito.com";
 const DEFAULT_BCC_EMAIL = "kunal.sharma@digixito.com";
 const DEFAULT_FROM_EMAIL = "The EcomGuru <onboarding@resend.dev>";
+const RECAPTCHA_VERIFY_URL = "https://www.google.com/recaptcha/api/siteverify";
+const RECAPTCHA_EXPECTED_ACTION = "contact_form";
+const RECAPTCHA_MIN_SCORE = 0.5;
+
+interface RecaptchaVerifyResponse {
+  success: boolean;
+  score?: number;
+  action?: string;
+  "error-codes"?: string[];
+}
+
+function getRecaptchaSecret(): string {
+  return (
+    process.env.RECAPTCHA_SECRET_KEY?.trim() ||
+    process.env.NEXT_RECAPTCHA_SECRET_KEY?.trim() ||
+    process.env.NEXT_RECAPTCHA_SECRTE_KEY?.trim() ||
+    ""
+  );
+}
+
+async function verifyRecaptchaToken(
+  token: string,
+  secret: string,
+  remoteIp?: string
+): Promise<{ ok: boolean; error?: string; status?: number }> {
+  const params = new URLSearchParams({
+    secret,
+    response: token,
+  });
+  if (remoteIp) {
+    params.set("remoteip", remoteIp);
+  }
+
+  try {
+    const verifyRes = await fetch(RECAPTCHA_VERIFY_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: params.toString(),
+      cache: "no-store",
+    });
+
+    if (!verifyRes.ok) {
+      return {
+        ok: false,
+        error: "Unable to verify reCAPTCHA right now. Please try again.",
+        status: 502,
+      };
+    }
+
+    const verifyData = (await verifyRes.json()) as RecaptchaVerifyResponse;
+    if (!verifyData.success) {
+      console.warn("reCAPTCHA verification failed:", verifyData["error-codes"]);
+      return {
+        ok: false,
+        error: "reCAPTCHA verification failed. Please try again.",
+        status: 400,
+      };
+    }
+
+    if (
+      verifyData.action &&
+      verifyData.action !== RECAPTCHA_EXPECTED_ACTION
+    ) {
+      console.warn("reCAPTCHA action mismatch:", verifyData.action);
+      return {
+        ok: false,
+        error: "reCAPTCHA verification failed. Please try again.",
+        status: 400,
+      };
+    }
+
+    if (
+      typeof verifyData.score === "number" &&
+      verifyData.score < RECAPTCHA_MIN_SCORE
+    ) {
+      console.warn("reCAPTCHA score too low:", verifyData.score);
+      return {
+        ok: false,
+        error: "Suspicious activity detected. Please try again later.",
+        status: 403,
+      };
+    }
+
+    return { ok: true };
+  } catch (error) {
+    console.error("reCAPTCHA verification request error:", error);
+    return {
+      ok: false,
+      error: "Unable to verify reCAPTCHA right now. Please try again.",
+      status: 502,
+    };
+  }
+}
 
 function parseEmailList(raw: string | undefined, fallback: string): string[] {
   const source = raw?.trim() || fallback;
@@ -31,6 +124,14 @@ export async function POST(request: Request) {
       { status: 400 }
     );
   }
+
+  const recaptchaToken =
+    typeof body === "object" &&
+    body !== null &&
+    "recaptchaToken" in body &&
+    typeof (body as { recaptchaToken?: unknown }).recaptchaToken === "string"
+      ? (body as { recaptchaToken: string }).recaptchaToken.trim()
+      : "";
 
   let validated: Yup.InferType<typeof contactValidationSchema>;
   try {
@@ -52,6 +153,34 @@ export async function POST(request: Request) {
       { error: "Validation failed." },
       { status: 400 }
     );
+  }
+
+  const recaptchaSecret = getRecaptchaSecret();
+  if (recaptchaSecret) {
+    if (!recaptchaToken) {
+      return NextResponse.json(
+        { error: "Please complete the reCAPTCHA verification." },
+        { status: 400 }
+      );
+    }
+
+    const forwardedFor = request.headers.get("x-forwarded-for");
+    const remoteIp =
+      forwardedFor?.split(",")[0]?.trim() ||
+      request.headers.get("x-real-ip")?.trim() ||
+      undefined;
+
+    const recaptchaCheck = await verifyRecaptchaToken(
+      recaptchaToken,
+      recaptchaSecret,
+      remoteIp
+    );
+    if (!recaptchaCheck.ok) {
+      return NextResponse.json(
+        { error: recaptchaCheck.error },
+        { status: recaptchaCheck.status ?? 400 }
+      );
+    }
   }
 
   const apiKey = process.env.RESEND_API_KEY?.trim();

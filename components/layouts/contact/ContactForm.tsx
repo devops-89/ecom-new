@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useFormik } from "formik";
 import { MuiTelInput } from "mui-tel-input";
 import { Autocomplete, TextField, Box } from "@mui/material";
 import ReactCountryFlag from "react-country-flag";
 
 import FormField from "./FormField";
+import RecaptchaWidget, { type RecaptchaWidgetHandle } from "./RecaptchaWidget";
 
 import { COUNTRY_OPTIONS } from "@/utils/generic-data";
 import { contactValidationSchema } from "@/schemas/contact.schema";
@@ -25,9 +26,18 @@ const INITIAL_VALUES: FormData = {
   targetSales: "",
 };
 
-export default function ContactForm({ onSubmitSuccess }: ContactFormProps) {
+export default function ContactForm({
+  onSubmitSuccess,
+  recaptchaSiteKey,
+}: ContactFormProps) {
   const [submitted, setSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const recaptchaRef = useRef<RecaptchaWidgetHandle>(null);
+
+  const effectiveSiteKey =
+    recaptchaSiteKey?.trim() ||
+    process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY?.trim() ||
+    "";
 
   const formik = useFormik<FormData>({
     initialValues: INITIAL_VALUES,
@@ -37,10 +47,21 @@ export default function ContactForm({ onSubmitSuccess }: ContactFormProps) {
       setSubmitError(null);
 
       try {
+        let recaptchaToken = "";
+        if (effectiveSiteKey) {
+          if (!recaptchaRef.current) {
+            setSubmitError(
+              "reCAPTCHA is not ready yet. Please refresh and try again."
+            );
+            return;
+          }
+          recaptchaToken = await recaptchaRef.current.execute("contact_form");
+        }
+
         const response = await fetch("/api/contact", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(values),
+          body: JSON.stringify({ ...values, recaptchaToken }),
         });
 
         const data = (await response.json().catch(() => null)) as
@@ -59,9 +80,11 @@ export default function ContactForm({ onSubmitSuccess }: ContactFormProps) {
           onSubmitSuccess(values);
         }
         resetForm();
-      } catch {
+      } catch (error) {
         setSubmitError(
-          "Unable to send your enquiry right now. Please try again later."
+          error instanceof Error
+            ? error.message
+            : "Unable to send your enquiry right now. Please try again later."
         );
       }
     },
@@ -244,6 +267,10 @@ export default function ContactForm({ onSubmitSuccess }: ContactFormProps) {
           onBlur={formik.handleBlur}
         />
       </div>
+
+      {effectiveSiteKey && (
+        <RecaptchaWidget ref={recaptchaRef} siteKey={effectiveSiteKey} />
+      )}
 
       <div className="flex min-h-16.5 flex-wrap items-center gap-4.5">
         <button

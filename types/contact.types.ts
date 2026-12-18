@@ -50,4 +50,9 @@ export interface FormFieldProps {
 
 export interface ContactFormProps {
   onSubmitSuccess?: (values: FormData) => void;
+  recaptchaSiteKey?: string;
+}
+
+export interface ContactPageProps {
+  recaptchaSiteKey?: string;
 }
