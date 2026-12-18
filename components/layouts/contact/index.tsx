@@ -9,11 +9,11 @@ import type { ContactPageProps } from "@/types/contact.types";
 
 export default function ContactPage({ recaptchaSiteKey }: ContactPageProps) {
   return (
-    <div className="w-full overflow-hidden">
+    <div className="w-full overflow-x-clip">
       <ContactHero />
 
       <section
-        className="min-h-screen grid grid-cols-1 gap-20 bg-[#F9F9F9] px-6 py-24 md:px-10 md:py-32 lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-24 lg:px-20 lg:py-40"
+        className="min-h-screen grid grid-cols-1 gap-8 bg-[#F9F9F9] px-4 py-10 sm:gap-12 sm:px-8 sm:py-16 md:px-12 md:py-24 lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-20 lg:px-20 lg:py-32"
         id="contact"
       >
         <OfficeList offices={OFFICES} />

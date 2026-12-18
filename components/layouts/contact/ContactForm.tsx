@@ -26,6 +26,55 @@ const INITIAL_VALUES: FormData = {
   targetSales: "",
 };
 
+const getMuiOutlinedFieldSx = (hasError: boolean) =>
+  ({
+    minWidth: 0,
+    "& .MuiOutlinedInput-root": {
+      height: "48px",
+      borderRadius: "8px",
+      backgroundColor: hasError ? "rgba(254, 242, 242, 0.4)" : "#fafafa",
+      fontSize: "16px",
+      color: "#111827",
+      transition: "all 0.2s ease",
+      paddingTop: "0 !important",
+      paddingBottom: "0 !important",
+      "& fieldset": {
+        borderColor: hasError ? "#f22626" : "#d1d5db",
+        borderWidth: "1px",
+      },
+      "&:hover fieldset": {
+        borderColor: hasError ? "#f22626" : "#9ca3af",
+      },
+      "&.Mui-focused": {
+        backgroundColor: hasError ? "rgba(254, 242, 242, 0.4)" : "#ffffff",
+        boxShadow: hasError
+          ? "0 0 0 2px rgba(242, 38, 38, 0.15)"
+          : "0 0 0 2px rgba(17, 17, 17, 0.1)",
+      },
+      "&.Mui-focused fieldset": {
+        borderColor: hasError ? "#f22626" : "#111111",
+        borderWidth: "1px",
+      },
+    },
+    "& .MuiInputBase-input": {
+      padding: "10px 12px",
+      fontSize: "16px",
+      color: "#111827",
+      "&::placeholder": {
+        color: "#9ca3af",
+        fontSize: "14px",
+        opacity: 1,
+      },
+    },
+    "& .MuiFormHelperText-root": {
+      marginLeft: 0,
+      marginTop: "6px",
+      fontSize: "12px",
+      fontWeight: 500,
+      color: "#f22626",
+    },
+  }) as const;
+
 export default function ContactForm({
   onSubmitSuccess,
   recaptchaSiteKey,
@@ -96,14 +145,28 @@ export default function ContactForm({
     formik.handleChange(e);
   };
 
+  const phoneHasError = Boolean(formik.touched.phone && formik.errors.phone);
+  const countryHasError = Boolean(
+    formik.touched.country && formik.errors.country
+  );
+
   return (
     <form
       data-aos="fade-up"
-      className="flex flex-col gap-10"
+      className="order-1 flex flex-col gap-6 rounded-2xl border border-[#ececec] bg-white p-5 shadow-[0_8px_30px_rgba(0,0,0,0.05)] sm:p-8 md:gap-8 lg:order-2 lg:p-10"
       onSubmit={formik.handleSubmit}
       noValidate
     >
-      <div className="grid gap-x-12 gap-y-8 md:grid-cols-2">
+      <div className="border-b border-[#ececec] pb-4">
+        <h2 className="m-0 text-xl font-extrabold tracking-tight text-[#111] sm:text-2xl">
+          Send Us an Enquiry
+        </h2>
+        <p className="mt-1.5 mb-0 text-sm leading-relaxed text-[#666]">
+          Share your brand details and our growth team will reach out within 24–48 business hours.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 md:gap-x-8 md:gap-y-6">
         <FormField
           id="name"
           name="name"
@@ -117,29 +180,33 @@ export default function ContactForm({
         />
 
         {/* MUI Tel Input */}
-        <MuiTelInput
-          value={formik.values.phone}
-          onChange={(newPhone) => {
-            setSubmitted(false);
-            setSubmitError(null);
-            formik.setFieldValue("phone", newPhone);
-          }}
-          onBlur={() => formik.setFieldTouched("phone", true)}
-          defaultCountry="IN"
-          label="Phone*"
-          variant="standard"
-          error={Boolean(formik.touched.phone && formik.errors.phone)}
-          helperText={formik.touched.phone ? formik.errors.phone : ""}
-          fullWidth
-          sx={{
-            "& .MuiInput-underline:before": { borderBottomColor: "#9d9d9d" },
-            "& .MuiInput-underline:hover:not(.Mui-disabled):before": { borderBottomColor: "#1a73e8" },
-            "& .MuiInput-underline:after": { borderBottomColor: "#1a73e8" },
-            "& .MuiInputLabel-root": { color: "#777", fontSize: "1rem" },
-            "& .MuiInputLabel-root.Mui-focused": { color: "#1a73e8" },
-            "& .MuiInputBase-input": { padding: "10px 0", color: "#333", fontSize: "16px" },
-          }}
-        />
+        <div className="flex min-w-0 flex-col">
+          <label
+            htmlFor="phone"
+            className={`mb-1.5 block text-[13px] font-semibold tracking-[0.2px] ${
+              phoneHasError ? "text-[#f22626]" : "text-[#374151]"
+            }`}
+          >
+            Phone<span className="ml-0.5 text-[#f22626]">*</span>
+          </label>
+          <MuiTelInput
+            id="phone"
+            value={formik.values.phone}
+            onChange={(newPhone) => {
+              setSubmitted(false);
+              setSubmitError(null);
+              formik.setFieldValue("phone", newPhone);
+            }}
+            onBlur={() => formik.setFieldTouched("phone", true)}
+            defaultCountry="IN"
+            variant="outlined"
+            placeholder="Your Phone Number"
+            error={phoneHasError}
+            helperText={formik.touched.phone ? formik.errors.phone : ""}
+            fullWidth
+            sx={getMuiOutlinedFieldSx(phoneHasError)}
+          />
+        </div>
 
         <FormField
           id="email"
@@ -155,45 +222,63 @@ export default function ContactForm({
         />
 
         {/* MUI Autocomplete for Country */}
-        <Autocomplete
-          id="country"
-          options={COUNTRY_OPTIONS}
-          getOptionLabel={(option) => option.name}
-          value={COUNTRY_OPTIONS.find((c) => c.name === formik.values.country) || null}
-          onChange={(event, newValue) => {
-            setSubmitted(false);
-            setSubmitError(null);
-            formik.setFieldValue("country", newValue ? newValue.name : "");
-          }}
-          onBlur={() => formik.setFieldTouched("country", true)}
-          renderOption={({ key, ...restProps }, option) => (
-            <Box component="li" key={key} sx={{ '& > img': { mr: 2, flexShrink: 0 } }} {...restProps}>
-              <ReactCountryFlag
-                countryCode={option.code}
-                svg
-                style={{ width: 28, height: 20, marginRight: 10, borderRadius: 2 }}
+        <div className="flex min-w-0 flex-col">
+          <label
+            htmlFor="country"
+            className={`mb-1.5 block text-[13px] font-semibold tracking-[0.2px] ${
+              countryHasError ? "text-[#f22626]" : "text-[#374151]"
+            }`}
+          >
+            Country
+          </label>
+          <Autocomplete
+            id="country"
+            options={COUNTRY_OPTIONS}
+            getOptionLabel={(option) => option.name}
+            value={
+              COUNTRY_OPTIONS.find((c) => c.name === formik.values.country) ||
+              null
+            }
+            onChange={(event, newValue) => {
+              setSubmitted(false);
+              setSubmitError(null);
+              formik.setFieldValue("country", newValue ? newValue.name : "");
+            }}
+            onBlur={() => formik.setFieldTouched("country", true)}
+            renderOption={({ key, ...restProps }, option) => (
+              <Box
+                component="li"
+                key={key}
+                sx={{ "& > img": { mr: 2, flexShrink: 0 } }}
+                {...restProps}
+              >
+                <ReactCountryFlag
+                  countryCode={option.code}
+                  svg
+                  style={{
+                    width: 28,
+                    height: 20,
+                    marginRight: 10,
+                    borderRadius: 2,
+                  }}
+                />
+                {option.name}
+              </Box>
+            )}
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                placeholder="Select Country"
+                variant="outlined"
+                error={countryHasError}
+                helperText={
+                  formik.touched.country ? formik.errors.country : ""
+                }
+                sx={getMuiOutlinedFieldSx(countryHasError)}
               />
-              {option.name}
-            </Box>
-          )}
-          renderInput={(params) => (
-            <TextField
-              {...params}
-              label="Country"
-              variant="standard"
-              error={Boolean(formik.touched.country && formik.errors.country)}
-              helperText={formik.touched.country ? formik.errors.country : ""}
-              sx={{
-                "& .MuiInput-underline:before": { borderBottomColor: "#9d9d9d" },
-                "& .MuiInput-underline:hover:not(.Mui-disabled):before": { borderBottomColor: "#1a73e8" },
-                "& .MuiInput-underline:after": { borderBottomColor: "#1a73e8" },
-                "& .MuiInputLabel-root": { color: "#777", fontSize: "1rem" },
-                "& .MuiInputLabel-root.Mui-focused": { color: "#1a73e8" },
-                "& .MuiInputBase-input": { padding: "10px 0", color: "#333", fontSize: "16px" },
-              }}
-            />
-          )}
-        />
+            )}
+          />
+        </div>
 
         <FormField
           id="brandName"
@@ -272,21 +357,27 @@ export default function ContactForm({
         <RecaptchaWidget ref={recaptchaRef} siteKey={effectiveSiteKey} />
       )}
 
-      <div className="flex min-h-16.5 flex-wrap items-center gap-4.5">
+      <div className="flex min-h-14 flex-col gap-3 pt-1 md:min-h-14 md:flex-row md:flex-wrap md:items-center md:gap-4.5">
         <button
-          className="h-16.25 w-full cursor-pointer border-0 bg-[#111] text-[1.12rem] font-bold text-white transition duration-250 hover:-translate-y-0.5 hover:border hover:border-[#111] hover:bg-white hover:text-[#111] md:w-47 disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-13 w-full cursor-pointer rounded-lg border border-[#111] bg-[#111] text-[1rem] font-bold text-white transition duration-200 hover:bg-white hover:text-[#111] md:h-13.5 md:w-52 disabled:cursor-not-allowed disabled:opacity-50"
           type="submit"
           disabled={formik.isSubmitting}
         >
           {formik.isSubmitting ? "Submitting..." : "Submit"}
         </button>
         {submitted && (
-          <p className="m-0 text-[0.95rem] text-[#247d39]" role="status">
+          <p
+            className="m-0 rounded-lg bg-[#ecfdf3] px-4 py-2.5 text-[0.9rem] font-medium text-[#247d39] md:bg-transparent md:p-0 md:text-[0.95rem]"
+            role="status"
+          >
             Thank you. Your enquiry has been received.
           </p>
         )}
         {submitError && (
-          <p className="m-0 text-[0.95rem] text-[#f22626]" role="alert">
+          <p
+            className="m-0 rounded-lg bg-[#fef2f2] px-4 py-2.5 text-[0.9rem] font-medium text-[#f22626] md:bg-transparent md:p-0 md:text-[0.95rem]"
+            role="alert"
+          >
             {submitError}
           </p>
         )}

@@ -1,4 +1,4 @@
-import type { Office, OfficeCardProps } from "@/types/contact.types";
+import type { OfficeCardProps } from "@/types/contact.types";
 
 const flagClassNames: Record<string, string> = {
   indiaFlag:
@@ -10,10 +10,10 @@ const flagClassNames: Record<string, string> = {
 
 export default function OfficeCard({ office }: OfficeCardProps) {
   return (
-    <article className="flex flex-col gap-4">
-      <div className="flex items-center gap-4">
+    <article className="flex flex-col gap-3.5 rounded-xl bg-white p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] lg:gap-4 lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none">
+      <div className="flex items-center gap-3.5 lg:gap-4">
         <span
-          className={`inline-flex h-5.5 w-8 overflow-hidden rounded-sm border border-[#e7e7e7] ${flagClassNames[office.flag]}`}
+          className={`inline-flex h-5.5 w-8 shrink-0 overflow-hidden rounded-sm border border-[#e7e7e7] ${flagClassNames[office.flag]}`}
           aria-hidden="true"
         />
 
@@ -22,7 +22,7 @@ export default function OfficeCard({ office }: OfficeCardProps) {
         </h2>
       </div>
 
-      <address className="flex flex-col gap-0.5 text-[17px] leading-5 text-black not-italic">
+      <address className="flex flex-col gap-1 text-[15px] leading-6 text-black not-italic break-words sm:text-[16px] lg:gap-0.5 lg:text-[17px] lg:leading-5">
         {office.lines.map((line: string) => (
           <span key={line}>{line}</span>
         ))}
@@ -30,4 +30,3 @@ export default function OfficeCard({ office }: OfficeCardProps) {
     </article>
   );
 }
-

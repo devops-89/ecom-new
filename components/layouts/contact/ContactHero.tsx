@@ -7,7 +7,7 @@ export default function ContactHero() {
         color: "#fff",
         minHeight: { xs: "auto", md: "80vh" },
         height: "auto",
-        padding: { xs: "80px 0 60px", md: "120px 0 80px" },
+        padding: { xs: "110px 0 48px", md: "120px 0 80px" },
         position: "relative",
         overflow: "hidden",
         display: "flex",

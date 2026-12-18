@@ -13,33 +13,39 @@ export default function FormField({
   onBlur,
 }: FormFieldProps) {
   const hasError = Boolean((touched ?? true) && error);
-  const isActive = Boolean(value && value.length > 0);
+  const isRequired = label.endsWith("*");
+  const cleanLabel = isRequired ? label.slice(0, -1) : label;
 
   return (
-    <div className="relative min-h-20 md:min-h-22.5">
+    <div className="flex min-w-0 flex-col">
+      <label
+        className={`mb-1.5 block text-[13px] font-semibold tracking-[0.2px] ${
+          hasError ? "text-[#f22626]" : "text-[#374151]"
+        }`}
+        htmlFor={id}
+      >
+        {cleanLabel}
+        {isRequired && <span className="ml-0.5 text-[#f22626]">*</span>}
+      </label>
+
       <input
         className={`
-          peer 
-          h-14 
-          w-full 
-          rounded-none 
-          border-0 
-          border-b-2 
-          bg-transparent 
-          px-0 
-          pt-6 
-          pb-2 
-          font-[inherit] 
-          text-[16px] 
-          outline-none 
-          transition-all 
-          duration-300 
-          placeholder:text-transparent
-          focus:placeholder:text-[#9d9d9d]
+          h-12
+          w-full
+          rounded-lg
+          border
+          px-3.5
+          font-[inherit]
+          text-[16px]
+          outline-none
+          transition-all
+          duration-200
+          placeholder:text-[14px]
+          placeholder:text-[#9ca3af]
           ${
             hasError
-              ? "border-[#f22626] text-[#f22626]"
-              : "border-[#9d9d9d] focus:border-[#1a73e8] text-[#333]"
+              ? "border-[#f22626] bg-[#fef2f2]/40 text-[#111827] focus:border-[#f22626] focus:ring-2 focus:ring-[#f22626]/15"
+              : "border-[#d1d5db] bg-[#fafafa] text-[#111827] hover:border-[#9ca3af] focus:border-[#111111] focus:bg-white focus:ring-2 focus:ring-[#111111]/10"
           }
         `}
         id={id}
@@ -52,34 +58,11 @@ export default function FormField({
         aria-describedby={hasError ? `${id}-error` : undefined}
         aria-invalid={hasError}
       />
-      <label
-        className={`
-          pointer-events-none 
-          absolute 
-          left-0 
-          z-10 
-          m-0 
-          origin-top-left 
-          leading-none 
-          transition-all 
-          duration-300 
-          ease-out
-          ${
-            hasError
-              ? "text-[#f22626]"
-              : isActive
-                ? "top-0 text-[0.85rem] text-[#1a73e8] transform scale-90"
-                : "top-4 text-[1rem] text-[#777] peer-focus:top-0 peer-focus:text-[0.85rem] peer-focus:text-[#1a73e8] peer-focus:transform peer-focus:scale-90"
-          }
-        `}
-        htmlFor={id}
-      >
-        {label}
-      </label>
+
       {hasError && (
         <p
           id={`${id}-error`}
-          className="mt-2 mb-0 text-[0.875rem] tracking-[0.3px] text-[#f22626] animate-fadeIn"
+          className="mt-1.5 mb-0 text-[12px] font-medium text-[#f22626]"
           role="alert"
         >
           {error}
@@ -88,4 +71,3 @@ export default function FormField({
     </div>
   );
 }
-

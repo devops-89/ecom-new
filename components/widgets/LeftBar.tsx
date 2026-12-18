@@ -1,9 +1,15 @@
 "use client";
+import { useState } from "react";
 import { Box } from "@mui/material";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 export default function LeftBar() {
+  const [collapsed, setCollapsed] = useState(false);
+  const pathname = usePathname();
+  const isContactPage = pathname === "/contact";
+
   return (
     <Box
       component="aside"
@@ -12,9 +18,12 @@ export default function LeftBar() {
         left: 0,
         right: "auto",
         top: "50%",
-        transform: "translateY(-50%)",
+        transform: collapsed
+          ? "translate(-40px, -50%)"
+          : "translate(0, -50%)",
+        transition: "transform 0.3s ease",
         zIndex: 5000,
-        display: "flex",
+        display: isContactPage ? { xs: "none", lg: "flex" } : "flex",
         flexDirection: "column",
         alignItems: "center",
         width: "40px",
@@ -23,6 +32,9 @@ export default function LeftBar() {
     >
       <Box
         component="button"
+        type="button"
+        aria-label={collapsed ? "Show quick bar" : "Hide quick bar"}
+        onClick={() => setCollapsed((prev) => !prev)}
         sx={{
           width: "100%",
           height: "40px",
@@ -34,10 +46,33 @@ export default function LeftBar() {
           alignItems: "center",
           cursor: "pointer",
           color: "#fff",
-          fontSize: "22px",
+          fontSize: "20px",
+          position: "relative",
         }}
       >
-        <span>←</span>
+        <span>{collapsed ? "→" : "←"}</span>
+        {collapsed && (
+          <Box
+            component="span"
+            sx={{
+              position: "absolute",
+              left: "40px",
+              top: 0,
+              width: "28px",
+              height: "40px",
+              background: "#000",
+              color: "#FFDE39",
+              borderRadius: "0 10px 10px 0",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: "16px",
+              boxShadow: "0 4px 12px rgba(0,0,0,0.2)",
+            }}
+          >
+            →
+          </Box>
+        )}
       </Box>
 
       <Box
@@ -107,4 +142,3 @@ export default function LeftBar() {
     </Box>
   );
 }
-
